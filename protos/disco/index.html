@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Disco Party event prototype</title>
+<meta name="claude:search" content="A clickable prototype of a match-3 LiveOps event, built from gameplay footage. A board of 14 reward tiles surrounds a disco ball; press Dance and the lights run around the board and stop on a prize, then a Congratulations popup gives it to you. The first dance is free, the next ones are paid in the game ($0.99, $1.99); purchases are skipped in the prototype. Dark page with a game screen and a three-step track under it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#050507;--ink:#f3f3f6;--soft:#a2a2b3;--dim:#6e6e80;--line:#23232d;--panel:#0d0d12;--violet:#a57cff;--pink:#ff5fd2;--win:#3fd27a}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1{font:600 clamp(28px,4.2vw,46px)/1.05 Jost,Futura,"Century Gothic",system-ui,sans-serif;margin:0 0 10px}
+main{max-width:1040px;margin:0 auto;padding:24px 16px 44px}
+.lead{color:var(--soft);max-width:74ch;margin:0 0 20px}
+.stage{position:relative;aspect-ratio:1280/592;width:100%;border-radius:22px;overflow:hidden;background:#123a6a;border:6px solid #15151c;box-shadow:0 0 0 1px var(--line),0 30px 80px -30px #ff5fd255;user-select:none;-webkit-user-select:none;cursor:pointer}
+.stage>img,.stage>video{position:absolute;inset:0;width:100%;height:100%;display:block}
+#vid{opacity:0}
+#vid.on{opacity:1}
+#hsD{position:absolute;left:39%;top:80.5%;width:22%;height:15%;border-radius:999px;border:0;background:none;padding:0;cursor:pointer}
+#hsD::after{content:"";position:absolute;inset:-4px;border-radius:999px;border:2px solid #fff;opacity:0;animation:ping 2s ease-out infinite}
+#hsD:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+@keyframes ping{0%{opacity:.9;transform:scale(.92)}100%{opacity:0;transform:scale(1.15)}}
+.hint{position:absolute;left:50%;top:4%;transform:translateX(-50%);background:#000b;color:#fff;font:500 14px Inter,sans-serif;padding:6px 14px;border-radius:999px;pointer-events:none;white-space:nowrap;opacity:0;transition:opacity .2s}
+.hint.on{opacity:1}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;margin-top:18px}
+.track{display:flex;gap:8px;align-items:flex-end}
+.step{flex:1;font:500 13px Inter,sans-serif;color:var(--dim)}
+.step i{display:block;height:8px;border-radius:4px;background:var(--line);margin-bottom:6px;transition:background .3s}
+.step b{display:block;font:600 15px Jost,sans-serif;color:var(--soft)}
+.step.done i{background:linear-gradient(90deg,var(--violet),var(--pink))}
+.step.cur i{background:#fff}
+.step.cur b{color:#fff}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap}
+button.c{font:600 16px Jost,sans-serif;min-height:48px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.c:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+button.c:disabled{opacity:.35;cursor:default}
+#bDance{background:var(--win);border-color:var(--win);color:#05210f;min-width:150px}
+.status{margin-top:14px;color:var(--soft);font-size:15px;min-height:1.6em}
+.status strong{color:var(--ink);font-weight:500}
+.notes{margin-top:30px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.notes div{border-top:1px solid var(--line);padding-top:12px;color:var(--soft);font-size:15px}
+.notes h3{font:600 17px Jost,sans-serif;color:var(--ink);margin:0 0 4px}
+kbd{font:500 12px Inter,sans-serif;border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--soft)}
+@media(max-width:760px){.bar{grid-template-columns:1fr}.ctrl button.c{flex:1}.stage{border-width:3px;border-radius:14px}.step b{font-size:13px}.step{font-size:11px}}
+</style>
+</head>
+<body>
+<a id="backpf" href="../../index.html#meta" style="position:relative;margin:14px 16px 0;z-index:99;display:inline-flex;align-items:center;min-height:40px;padding:0 18px;border-radius:999px;border:1.5px solid #fff;background:#050507e6;color:#fff;font:600 13px/1 Inter,system-ui,sans-serif;text-decoration:none">&larr; BACK TO PORTFOLIO</a><script>if(location.hash==="#embed")document.getElementById("backpf").remove()</script>
+
+<main>
+<h1>Disco Party: event prototype</h1>
+<p class="lead">A Fishdom LiveOps event. Twelve reward tiles sit around a disco ball. Press <strong>Dance!</strong> and the lights run around the board and stop on one prize, which drops into a Congratulations popup. Each tile can be won once and gets a green check. The first dance is free; after that the button shows a price that goes up with every dance.</p>
+
+<div class="stage" id="stage" role="application" aria-label="Event screen">
+  <img id="still" src="media/st0.jpg" alt="">
+  <video id="vid" muted playsinline preload="auto"></video>
+  <button id="hsD" aria-label="Dance"></button>
+  <div class="hint" id="hint"></div>
+</div>
+
+<div class="bar">
+  <div class="track" id="track" aria-label="Dances"></div>
+  <div class="ctrl">
+    <button class="c" id="bDance">Dance!</button>
+    <button class="c" id="bReset">Restart</button>
+  </div>
+</div>
+<div class="status" id="status" aria-live="polite"></div>
+
+<div class="notes">
+  <div><h3>How to play it</h3>Press <strong>Dance!</strong> on the screen or under it: the lights spin and land on a prize. Tap the Congratulations popup to claim it and go back to the board. Keys <kbd>D</kbd> or <kbd>Space</kbd> to dance and claim, <kbd>R</kbd> to restart.</div>
+  <div><h3>Price of each dance</h3>1st dance free, 2nd $0.99, 3rd $1.99. In the prototype a paid dance starts right away: the store popup and the purchase are left out.</div>
+  <div><h3>What the footage covers</h3>Three dances: 1 gem, then 10 gems, then 15 gems with a card pack. After the third prize the recording ends, so the prototype stops there.</div>
+</div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const stage=$('stage'),still=$('still'),vid=$('vid'),hint=$('hint');
+const price=['Free','$0.99','$1.99'];
+const prize=['1 gem','10 gems','15 gems + card pack'];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+for(const s of ['st0','st1','st2','st3','spin1_end','spin2_end','spin3_end']){const i=new Image();i.src='media/'+s+'.jpg';}
+const blobs={};
+(async()=>{for(const c of ['spin1','spin2','spin3']){
+  try{const r=await fetch('media/'+c+'.mp4');if(r.ok)blobs[c]=URL.createObjectURL(await r.blob());}catch(e){}}})();
+
+let S;
+const setStill=s=>{still.src='media/'+s;};
+function playClip(name,after){
+  S.busy=true;
+  S.after=()=>{S.busy=false;S.after=null;vid.pause();setStill(name+'_end.jpg');const hide=()=>vid.classList.remove('on');still.decode?still.decode().then(hide,hide):hide();after&&after();render();};
+  vid.onplaying=()=>vid.classList.add('on');
+  vid.src=blobs[name]||('media/'+name+'.mp4');
+  const p=vid.play();if(p&&p.catch)p.catch(()=>S.after&&S.after());
+  render();
+}
+vid.addEventListener('ended',()=>S.after&&S.after());
+vid.addEventListener('error',()=>S.after&&S.after());
+const skip=()=>{if(S.busy&&S.after)S.after();};
+
+const go={
+  dance(){ if(S.busy){skip();return;}
+    if(S.mode==='reward'){go.claim();return;}
+    if(S.mode!=='board'||S.n>=3)return;
+    const n=S.n;S.mode='spin';
+    if(reduce){S.mode='reward';setStill('spin'+(n+1)+'_end.jpg');render();return;}
+    playClip('spin'+(n+1),()=>{S.mode='reward';});
+  },
+  claim(){ if(S.mode!=='reward')return; S.n++;S.mode=S.n>=3?'done':'board';setStill('st'+S.n+'.jpg');render(); },
+  tap(){ if(S.busy){skip();return;}
+    if(S.mode==='reward')go.claim();
+    else if(S.mode==='done')go.reset();
+  },
+  reset(){ vid.onplaying=null;vid.removeAttribute('src');vid.load();vid.classList.remove('on');S={n:0,mode:'board',busy:false,after:null};setStill('st0.jpg');render(); }
+};
+
+function text(){
+  const m=S.mode,n=S.n;
+  if(m==='spin')return [`Dance ${n+1} of 3: the lights run around the board and stop on a prize.`,'Tap to skip'];
+  if(m==='reward')return [`Prize: ${prize[n]}.`,'Tap to claim'];
+  if(m==='done')return ['All three dances from the footage are done: three tiles are checked.','Tap or press Restart to play again'];
+  return [n===0?'Event start: nothing won yet. The first dance is free.':`Dance ${n+1} costs ${price[n]} in the game. Here it starts without the purchase.`,''];
+}
+function render(){
+  const m=S.mode;
+  $('hsD').hidden=!(m==='board'&&!S.busy);
+  const b=$('bDance');
+  b.disabled=!(m==='board'||m==='reward'||S.busy);
+  b.textContent=S.busy?'Skip':m==='reward'?'Claim':m==='done'?'Dance!':(S.n===0?'Dance!':'Dance '+price[S.n]);
+  if(m==='done')b.disabled=true;
+  const [t,h]=text();
+  $('status').innerHTML='<strong>'+(S.busy?'Playing':'Now')+':</strong> '+t;
+  hint.textContent=h;hint.classList.toggle('on',!!h);
+  $('track').innerHTML=price.map((p,i)=>{const done=i<S.n||(i===S.n&&m==='reward');const cur=i===S.n&&!done&&m!=='done';
+    return `<div class="step ${done?'done':''} ${cur?'cur':''}"><i></i><b>Dance ${i+1} · ${p}</b>${done?prize[i]:'?'}</div>`;}).join('');
+}
+
+stage.addEventListener('click',e=>{if(e.target.id==='hsD')return;go.tap();});
+$('hsD').onclick=()=>go.dance();
+$('bDance').onclick=()=>go.dance();
+$('bReset').onclick=()=>go.reset();
+document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const c=e.key.toLowerCase();
+  if(c==='d'||c===' '){e.preventDefault();go.dance();}else if(c==='r')go.reset();});
+go.reset();
+}
+</script>
+</body>
+</html>

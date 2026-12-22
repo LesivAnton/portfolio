@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lava Quest event flow prototype</title>
+<meta name="claude:search" content="A clickable prototype of a match-3 LiveOps event, built from gameplay footage. You start on the event's ice floe screen and press Win level to jump floe by floe toward the prize, or Lose level to fall into the water; an info button opens the rules popup, and the final win shows the reward popup. Dark page with a phone-style game screen and a seven-step ladder under it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#050507;--ink:#f3f3f6;--soft:#a2a2b3;--dim:#6e6e80;--line:#23232d;--panel:#0d0d12;--blue:#5b6cff;--violet:#a57cff;--win:#3fd27a;--lose:#ff5c6c}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1{font:600 clamp(28px,4.2vw,46px)/1.05 Jost,Futura,"Century Gothic",system-ui,sans-serif;margin:0 0 10px}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 44px}
+.lead{color:var(--soft);max-width:72ch;margin:0 0 20px}
+.stage{position:relative;aspect-ratio:848/384;width:100%;border-radius:22px;overflow:hidden;background:#0a1430;border:6px solid #15151c;box-shadow:0 0 0 1px var(--line),0 30px 80px -30px #5b6cff55;user-select:none;-webkit-user-select:none;cursor:pointer}
+.stage>img,.stage>video{position:absolute;inset:0;width:100%;height:100%;display:block}
+#vid{opacity:0}
+#vid.on{opacity:1}
+.p{position:absolute;display:block;pointer-events:none}
+.clip{position:absolute;overflow:hidden;pointer-events:none}
+.clip img{position:absolute;left:0;top:0;width:100%;height:100%}
+.splash{position:absolute;border:3px solid #e8fbff;border-radius:50%;pointer-events:none;opacity:0}
+#band{top:auto;bottom:0;height:12.5%;opacity:0;transition:opacity .4s}
+#band.on{opacity:1}
+#hsI{position:absolute;left:5.5%;top:3.6%;width:4.6%;aspect-ratio:1;border-radius:50%;border:0;background:none;padding:0;cursor:pointer}
+#hsI::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid #fff;opacity:0;animation:ping 2s ease-out infinite}
+#hsI:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+@keyframes ping{0%{opacity:.9;transform:scale(.85)}100%{opacity:0;transform:scale(1.4)}}
+.hint{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:#000b;color:#fff;font:500 14px Inter,sans-serif;padding:6px 14px;border-radius:999px;pointer-events:none;white-space:nowrap;opacity:0;transition:opacity .2s}
+.hint.on{opacity:1}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;margin-top:18px}
+.ladder{display:flex;gap:6px;align-items:flex-end}
+.step{flex:1;text-align:center;font:500 13px Inter,sans-serif;color:var(--dim)}
+.step i{display:block;height:8px;border-radius:4px;background:var(--line);margin-bottom:6px;transition:background .3s}
+.step b{display:block;font:600 15px Jost,sans-serif;color:var(--soft)}
+.step.done i{background:linear-gradient(90deg,var(--violet),var(--blue))}
+.step.cur i{background:#fff}
+.step.cur b{color:#fff}
+.step.out i{background:var(--lose)}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap}
+button.c{font:600 16px Jost,sans-serif;min-height:48px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.c:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+button.c:disabled{opacity:.35;cursor:default}
+#bWin{background:var(--win);border-color:var(--win);color:#05210f}
+#bLose{color:var(--lose);border-color:#ff5c6c66}
+.status{margin-top:14px;color:var(--soft);font-size:15px;min-height:1.6em}
+.status strong{color:var(--ink);font-weight:500}
+.notes{margin-top:30px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.notes div{border-top:1px solid var(--line);padding-top:12px;color:var(--soft);font-size:15px}
+.notes h3{font:600 17px Jost,sans-serif;color:var(--ink);margin:0 0 4px}
+kbd{font:500 12px Inter,sans-serif;border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--soft)}
+@media(max-width:760px){.bar{grid-template-columns:1fr}.ctrl button.c{flex:1}.stage{border-width:3px;border-radius:14px}.step b{font-size:13px}.step{font-size:11px}}
+</style>
+</head>
+<body>
+<a id="backpf" href="../../index.html#meta" style="position:relative;margin:14px 16px 0;z-index:99;display:inline-flex;align-items:center;min-height:40px;padding:0 18px;border-radius:999px;border:1.5px solid #fff;background:#050507e6;color:#fff;font:600 13px/1 Inter,system-ui,sans-serif;text-decoration:none">&larr; BACK TO PORTFOLIO</a><script>if(location.hash==="#embed")document.getElementById("backpf").remove()</script>
+
+<main>
+<h1>Lava Quest: event prototype</h1>
+<p class="lead">A Fishdom LiveOps event (“Ice Adventure” in the Russian build). 100 players start on the ice. Each level you beat on the first try is one jump to the next floe, toward the 100-gem prize. Lose a level and the streak breaks: you fall into the water and the event is over.</p>
+
+<div class="stage" id="stage" role="application" aria-label="Event screen">
+  <img id="still" src="media/st0.jpg" alt="">
+  <div id="fx"></div>
+  <video id="vid" muted playsinline preload="auto"></video>
+  <img class="p" id="ibtn" src="media/ibtn.png" alt="" style="left:5.54%;top:3.9%;width:4.25%;height:auto">
+  <img class="p" id="band" src="media/lose_band.png" alt="" style="left:0;width:100%">
+  <button id="hsI" aria-label="Event info"></button>
+  <div class="hint" id="hint"></div>
+</div>
+
+<div class="bar">
+  <div class="ladder" id="ladder" aria-label="Event ladder"></div>
+  <div class="ctrl">
+    <button class="c" id="bWin">Win level</button>
+    <button class="c" id="bLose">Lose level</button>
+    <button class="c" id="bInfo">Info</button>
+    <button class="c" id="bReset">Restart</button>
+  </div>
+</div>
+<div class="status" id="status" aria-live="polite"></div>
+
+<div class="notes">
+  <div><h3>How to play it</h3><strong>Win level</strong>: your avatar jumps to the next floe and the players who failed drop into the water. Seven wins reach the prize. <strong>Lose level</strong>: you fall in. <strong>i</strong> on the screen or <strong>Info</strong>: the rules popup. Keys <kbd>W</kbd> <kbd>L</kbd> <kbd>I</kbd> <kbd>R</kbd>.</div>
+  <div><h3>Players left after each step</h3>Always 100 at the start. How many players drop out at each step is random, so the numbers differ from run to run. In this recording it was 67, 54, 44, 35, 26, 18 and 13 at the prize. The counter in the top bar updates with each jump.</div>
+  <div><h3>Victory</h3>After the 7th win comes the reward popup: your share of the 100 gems and the players you split it with. Tap it and the gems fly to your balance.</div>
+</div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const stage=$('stage'),still=$('still'),vid=$('vid'),fx=$('fx'),hint=$('hint'),ibtn=$('ibtn'),band=$('band');
+const W=848,H=384;
+const players=[100,67,54,44,35,26,18,13];
+const box={0:[88,250,132,86],1:[118,196,114,108],2:[224,160,126,102],3:[336,168,112,94],4:[398,208,108,104],5:[492,222,110,106],6:[566,200,98,104]};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// preload
+const pre=[...Array(8).keys()].map(i=>'st'+i+'.jpg').concat(['info_end.jpg','reward_end.jpg','claim_end.jpg','jplate0.png','jspr0.png'],[...Array(7).keys()].map(i=>'lose'+i+'_end.jpg'));
+for(const s of pre){const i=new Image();i.src='media/'+s;}
+// clips are downloaded up front and played from memory, so a press starts the animation at once
+const blobs={};
+(async()=>{for(const c of ['s1to2','lose0','lose1','s2to3','lose2','s3to4','lose3','s4to5','lose4','s5to6','lose5','s6to7','lose6','info','reward','claim']){
+  try{const r=await fetch('media/'+c+'.mp4');if(r.ok)blobs[c]=URL.createObjectURL(await r.blob());}catch(e){}}})();
+
+let S;
+function place(el,x,y,w,h){Object.assign(el.style,{left:x/W*100+'%',top:y/H*100+'%',width:w/W*100+'%',height:h/H*100+'%'});}
+function img(src,x,y,w,h,parent=fx){const e=document.createElement('img');e.className='p';e.src='media/'+src;e.alt='';place(e,x,y,w,h);parent.appendChild(e);return e;}
+function setStill(src){still.src='media/'+src;}
+function clearFx(){fx.innerHTML='';}
+const k=()=>stage.clientWidth/W; // px per source pixel
+
+function playClip(name,after){
+  S.busy=true;S.after=()=>{S.busy=false;S.after=null;vid.pause();setStill(name==='claim'?'claim_end.jpg':name.startsWith('s')?'st'+name.slice(-1)+'.jpg':name+'_end.jpg');const hide=()=>vid.classList.remove('on');still.decode?still.decode().then(hide,hide):hide();after&&after();render();};
+  vid.onplaying=()=>{vid.classList.add('on');clearFx();};
+  vid.src=blobs[name]||('media/'+name+'.mp4');
+  const p=vid.play();if(p&&p.catch)p.catch(()=>S.after&&S.after());
+  render();
+}
+vid.addEventListener('ended',()=>S.after&&S.after());
+vid.addEventListener('error',()=>S.after&&S.after());
+function skip(){if(S.busy&&S.after)S.after();}
+
+function jump0(){ // no footage of the first jump: the avatar stack hops from the shore to floe 1
+  S.busy=true;render();const id=S;
+  const [x,y,w,h]=box[0];
+  img('jplate0.png',x,y,w,h);
+  const sp=img('jspr0.png',x,y,w,h);sp.style.transformOrigin='50% 100%';
+  const s=k(),DX=36*s,DY=-59*s,LIFT=46*s,D=reduce?1:950,f=[];
+  f.push({transform:'translate(0,0) scale(1,1)',offset:0});
+  f.push({transform:`translate(0,${2*s}px) scale(1.05,.9)`,offset:.12});
+  for(let i=1;i<=10;i++){const t=i/10,o=.12+t*.72;f.push({transform:`translate(${DX*t}px,${DY*t-4*LIFT*t*(1-t)}px) scale(${1-.04*Math.sin(Math.PI*t)},${1+.05*Math.sin(Math.PI*t)})`,offset:o});}
+  f.push({transform:`translate(${DX}px,${DY+2*s}px) scale(1.05,.92)`,offset:.92});
+  f.push({transform:`translate(${DX}px,${DY}px) scale(1,1)`,offset:1});
+  const a=sp.animate(f,{duration:D,easing:'linear',fill:'forwards'});
+  a.onfinish=()=>{if(S!==id)return;
+    const top=document.createElement('img');top.src='media/st1.jpg';top.alt='';top.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';fx.appendChild(top);
+    const b=top.animate([{opacity:0},{opacity:1}],{duration:reduce?1:380,fill:'forwards'});
+    b.onfinish=()=>{if(S!==id)return;setStill('st1.jpg');clearFx();S.busy=false;render();};};
+}
+
+const go={
+  win(){ if(S.busy){skip();return;}
+    if(S.mode==='won'){go.reward();return;}
+    if(S.mode==='rewardEnd'){go.claim();return;}
+    if(S.mode!=='map'||S.n>=7)return;
+    const n=S.n;S.n=n+1;
+    if(n===0){jump0();return;}
+    playClip('s'+n+'to'+(n+1),()=>{if(S.n===7){S.mode='won';const id=S;setTimeout(()=>{if(S===id&&S.mode==='won')go.reward();},reduce?0:1200);}});
+  },
+  lose(){ if(S.busy||S.mode!=='map'||S.n>=7)return; S.out=true;S.mode='falling';playClip('lose'+S.n,()=>{band.classList.add('on');S.mode='lost';}); },
+  info(){ if(S.busy||S.mode!=='map')return; S.mode='info';playClip('info'); },
+  reward(){ S.mode='reward';playClip('reward',()=>{S.mode='rewardEnd';}); },
+  claim(){ S.mode='claim';playClip('claim',()=>{S.mode='done';}); },
+  tap(){ if(S.busy){skip();return;}
+    if(S.mode==='info'){S.mode='map';setStill('st'+S.n+'.jpg');render();}
+    else if(S.mode==='won')go.reward();
+    else if(S.mode==='rewardEnd')go.claim();
+    else if(S.mode==='lost'||S.mode==='done')go.reset();
+  },
+  reset(){ vid.onplaying=null;vid.removeAttribute('src');vid.load();vid.classList.remove('on');clearFx();band.classList.remove('on');S={n:0,mode:'map',busy:false,out:false,after:null};setStill('st0.jpg');render(); }
+};
+
+function text(){
+  const m=S.mode,n=S.n;
+  if(m==='map')return S.busy?[`Level won: jumping to floe ${n}. Players who failed drop into the water.`,'Tap to skip']:[n===0?'Event start: 100 players on the shore. Press Win level to jump to the first floe.':`Floe ${n} of 7, ${players[n]} players left. Win the next level to jump on, lose it to fall in.`,''];
+  return {
+    info:S.busy?['Info popup.','']:['Rules popup from the info button.','Tap to close'],
+    won:['7 of 7: you reached the prize. The reward popup opens next.',''],
+    reward:['Reward popup: the 100 gems are split between the survivors.',''],
+    rewardEnd:['Your share is 8 gems, split with 12 other players.','Tap to claim'],
+    claim:['The gems fly to your balance.',''],
+    done:['Event complete: gems went from 29 to 37 on the main screen.','Tap or press Restart to play again'],
+    falling:['Level lost: the streak is broken and you fall into the water.',''],
+    lost:S.busy?['Level lost: the streak is broken.','']:[`The streak broke on floe ${n}: you fell into the water and the event is over.`,'Tap or press Restart to try again']
+  }[m]||['',''];
+}
+function render(){
+  const m=S.mode,map=m==='map'||m==='lost'||m==='falling';
+  ibtn.hidden=!(map||(m==='map'&&S.busy));
+  $('hsI').hidden=!(m==='map'&&!S.busy);
+  const ready=m==='map'&&!S.busy&&S.n<7;
+  $('bWin').disabled=!(ready||m==='rewardEnd'||S.busy);
+  $('bWin').textContent=m==='rewardEnd'?'Claim':S.busy?'Skip':'Win level';
+  $('bLose').disabled=!ready;
+  $('bInfo').disabled=!(m==='map'&&!S.busy);
+  const [t,h]=text();
+  $('status').innerHTML='<strong>'+(S.busy?'Playing':'Now')+':</strong> '+t;
+  hint.textContent=h;hint.classList.toggle('on',!!h);
+  $('ladder').innerHTML=players.map((p,i)=>`<div class="step ${i<S.n?'done':''} ${i===S.n?'cur':''} ${S.out&&i===S.n?'out':''}"><i></i><b>${i}/7</b>${p}</div>`).join('');
+}
+
+stage.addEventListener('click',e=>{if(e.target.id==='hsI')return;go.tap();});
+$('hsI').onclick=()=>go.info();
+$('bWin').onclick=()=>go.win();
+$('bLose').onclick=()=>go.lose();
+$('bInfo').onclick=()=>go.info();
+$('bReset').onclick=()=>go.reset();
+document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const c=e.key.toLowerCase();
+  if(c==='w')go.win();else if(c==='l')go.lose();else if(c==='i')go.info();else if(c==='r')go.reset();});
+go.reset();
+}
+</script>
+</body>
+</html>

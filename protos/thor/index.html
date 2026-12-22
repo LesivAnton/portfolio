@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thor's Challenge leaderboard event prototype</title>
+<meta name="claude:search" content="A clickable prototype of a match-3 leaderboard event, built from gameplay footage. The event opens with a start popup and a rules popup, then the leaderboard. Each press of Use lightning adds 5 bolts to your score; when you pass a rival your green row climbs the table with an animation. The top 3 places hold prize chests, and finishing the event in the top 3 opens the reward chest.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Lilita+One&family=Jost:wght@500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#050507;--ink:#f3f3f6;--soft:#a2a2b3;--dim:#6e6e80;--line:#23232d;--panel:#0d0d12;--violet:#a57cff;--win:#7ed321;--bolt:#ffd23a}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1{font:600 clamp(28px,4.2vw,46px)/1.05 Jost,Futura,"Century Gothic",system-ui,sans-serif;margin:0 0 10px}
+main{max-width:1040px;margin:0 auto;padding:24px 16px 44px}
+.lead{color:var(--soft);max-width:74ch;margin:0 0 20px}
+.stage{position:relative;aspect-ratio:1280/592;width:100%;border-radius:22px;overflow:hidden;background:#1b1a6a;border:6px solid #15151c;box-shadow:0 0 0 1px var(--line),0 30px 80px -30px #5b6cff55;user-select:none;-webkit-user-select:none;cursor:pointer}
+.scr{position:absolute;left:0;top:0;width:1280px;height:592px;transform-origin:0 0;overflow:hidden}
+.scr>img.bg{position:absolute;inset:0;width:1280px;height:592px;display:block}
+.abs{position:absolute}
+#timer{left:100px;top:22px;width:110px;height:36px;display:flex;align-items:center;justify-content:center;font:600 25px Fredoka,sans-serif;color:#fff;letter-spacing:.5px}
+.hot{position:absolute;border-radius:50%;cursor:pointer}
+/* rows */
+.row{position:absolute;left:305px;top:97px;width:670px;height:91px;border-radius:15px;background:linear-gradient(#f8f7ff 0%,#eef0ff 60%,#e1e6ff 100%);box-shadow:inset 0 -4px 0 #7986ed,0 2px 0 #2a1f7a55;will-change:transform}
+.row.me{background:linear-gradient(#7fd432 0%,#71cb2b 60%,#62bf22 100%);box-shadow:inset 0 -4px 0 #34850d,0 2px 0 #1d4a0655}
+.row .rk{position:absolute;left:10px;top:19px;width:52px;height:52px;display:flex;align-items:center;justify-content:center;font:600 32px Fredoka,sans-serif;color:#1d4a85}
+.row .rk img{width:52px;height:52px;display:block}
+.row .av{position:absolute;left:66px;top:6px;width:78px;height:78px}
+.row .nm{position:absolute;left:150px;top:0;height:87px;display:flex;align-items:center;font:600 31px Fredoka,sans-serif;color:#22497a;letter-spacing:.2px}
+.row.me .nm{color:#1f5205}
+.row .ch{position:absolute;left:395px;top:3px;width:106px;height:86px;cursor:pointer;transform-origin:50% 60%}
+.row .ch img{width:100%;height:100%;display:block;pointer-events:none}
+.row .ch.r2 img{filter:saturate(.15) brightness(1.18) contrast(1.05)}
+.row .ch.r3 img{filter:sepia(.75) hue-rotate(-28deg) saturate(1.6) brightness(.98)}
+.row .ch.r2{transform:scale(.86)}.row .ch.r3{transform:scale(.78)}
+.row .pl{position:absolute;left:530px;top:24px;width:122px;height:43px;border-radius:11px;background:linear-gradient(#b6c4f8,#c8cbff);box-shadow:inset 0 3px 0 #a5b3ef;display:flex;align-items:center;justify-content:flex-end;padding-right:26px;font:600 30px Fredoka,sans-serif;color:#22497a}
+.row.me .pl{background:linear-gradient(#4f9f1f,#5bad27);box-shadow:inset 0 3px 0 #3f8a16;color:#163f00}
+.row .bo{position:absolute;left:504px;top:9px;width:48px;height:74px;pointer-events:none;z-index:2}
+.row .shine{position:absolute;inset:0;border-radius:15px;overflow:hidden;pointer-events:none}
+.row .shine::after{content:"";position:absolute;top:-20%;bottom:-20%;width:120px;left:-160px;background:linear-gradient(100deg,transparent,#ffffffaa,transparent);transform:skewX(-18deg);opacity:0}
+.row.sweep .shine::after{animation:sweep .9s ease-out}
+@keyframes sweep{0%{left:-160px;opacity:1}100%{left:720px;opacity:1}}
+.row.glow{box-shadow:inset 0 -4px 0 #34850d,0 0 0 4px #c8ff7a,0 0 38px 10px #9dff4acc}
+.pop{animation:pop .45s cubic-bezier(.3,1.8,.5,1)}
+@keyframes pop{0%{transform:scale(.3)}100%{transform:scale(1)}}
+.flash{animation:flash .5s ease-out}
+@keyframes flash{0%{filter:brightness(1.9)}100%{filter:none}}
+.float{position:absolute;font:700 30px Fredoka,sans-serif;color:#fff;-webkit-text-stroke:1.5px #b86b00;text-shadow:0 3px 0 #8a4f00;pointer-events:none;white-space:nowrap}
+.up{position:absolute;font:700 22px Fredoka,sans-serif;color:#1f5205;background:#d9ff9e;border:3px solid #fff;border-radius:999px;padding:0 12px;pointer-events:none;box-shadow:0 4px 12px #0006;white-space:nowrap}
+/* tooltip */
+.tip{position:absolute;width:430px;background:#fff;border-radius:16px;box-shadow:0 8px 24px #0005;padding:14px 16px 10px;z-index:20;display:flex;flex-direction:column;align-items:center;gap:6px}
+.tip::before{content:"";position:absolute;top:-14px;left:var(--ax,200px);border:15px solid transparent;border-top:0;border-bottom-color:#fff}
+.tip .ln{display:flex;align-items:center;gap:6px}
+.tip img{height:60px;display:block}
+.tip .plus{font:700 28px Fredoka,sans-serif;color:#9aa0b8}
+.tip .cap{font:600 18px Fredoka,sans-serif;color:#22497a}
+/* overlays */
+.ov{position:absolute;inset:0;background:rgba(4,7,18,.8);z-index:30;opacity:0;transition:opacity .3s}
+.ov.on{opacity:1}
+.scr.dim>img.bg,.scr.dim #board,.scr.dim #timer{filter:blur(2.5px)}
+.scr>img.bg,#board,#timer{transition:filter .3s}
+.ov img{position:absolute;display:block}
+.tap{position:absolute;left:0;right:0;top:527px;text-align:center;font:400 34px "Lilita One",sans-serif;color:#fbe7bd;text-shadow:0 2px 0 #3b2208,0 0 8px #0008;opacity:0;transition:opacity .3s}
+.tap.on{opacity:1;animation:breath 1.6s ease-in-out infinite}
+@keyframes breath{50%{opacity:.6}}
+#infoImg{left:0;top:0;width:1150px;height:592px;-webkit-mask-image:linear-gradient(90deg,#000 94%,transparent);mask-image:linear-gradient(90deg,#000 94%,transparent)}
+.big{position:absolute;left:0;right:0;text-align:center;font:400 64px "Lilita One",sans-serif;color:#fff6e0;-webkit-text-stroke:3px #e08a12;paint-order:stroke fill;text-shadow:0 5px 0 #6b3a08}
+.sub{position:absolute;left:0;right:0;text-align:center;font:500 30px Fredoka,sans-serif;color:#e8ecff}
+.hint{position:absolute;left:50%;top:20px;transform:translateX(-50%);background:#000b;color:#fff;font:500 14px Inter,sans-serif;padding:6px 14px;border-radius:999px;pointer-events:none;white-space:nowrap;opacity:0;transition:opacity .2s;z-index:50}
+.hint.on{opacity:1}
+/* controls */
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;margin-top:18px}
+.meter{display:flex;gap:22px;flex-wrap:wrap;align-items:baseline}
+.meter div{font:500 13px Inter,sans-serif;color:var(--dim)}
+.meter b{display:block;font:600 24px Jost,sans-serif;color:var(--ink)}
+.meter .gold b{color:var(--bolt)}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap}
+button.c{font:600 16px Jost,sans-serif;min-height:48px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.c:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+button.c:disabled{opacity:.35;cursor:default}
+#bBolt{background:var(--bolt);border-color:var(--bolt);color:#2a1d00}
+.status{margin-top:14px;color:var(--soft);font-size:15px;min-height:1.6em}
+.status strong{color:var(--ink);font-weight:500}
+.notes{margin-top:30px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.notes div{border-top:1px solid var(--line);padding-top:12px;color:var(--soft);font-size:15px}
+.notes h3{font:600 17px Jost,sans-serif;color:var(--ink);margin:0 0 4px}
+kbd{font:500 12px Inter,sans-serif;border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--soft)}
+@media(max-width:760px){.bar{grid-template-columns:1fr}.ctrl button.c{flex:1}.stage{border-width:3px;border-radius:14px}}
+</style>
+</head>
+<body>
+<a id="backpf" href="../../index.html#meta" style="position:relative;margin:14px 16px 0;z-index:99;display:inline-flex;align-items:center;min-height:40px;padding:0 18px;border-radius:999px;border:1.5px solid #fff;background:#050507e6;color:#fff;font:600 13px/1 Inter,system-ui,sans-serif;text-decoration:none">&larr; BACK TO PORTFOLIO</a><script>if(location.hash==="#embed")document.getElementById("backpf").remove()</script>
+
+<main>
+<h1>Thor's Challenge: leaderboard event prototype</h1>
+<p class="lead">A one-hour LiveOps competition for a match-3 game. Every lightning bolt you activate on the board adds to your score. Collect more bolts than the other players and you climb the table; the top 3 places win a chest. Lives are unlimited while the event runs.</p>
+
+<div class="stage" id="stage" role="application" aria-label="Event screen">
+  <div class="scr" id="scr">
+    <img class="bg" src="media/bg.jpg" alt="">
+    <div class="abs" id="timer">60:00</div>
+    <div id="board"></div>
+    <div class="hot" id="hsI" style="left:320px;top:26px;width:48px;height:48px" aria-label="Event info"></div>
+    <div id="fx"></div>
+
+    <div class="ov" id="ovStart" hidden>
+      <img src="media/t_started.png" alt="Thor's Challenge Has Started!" style="left:205px;top:15px">
+      <img id="heart" src="media/heart1h.png" alt="Unlimited lives, 1 hour" style="left:545px;top:220px">
+      <div class="tap">Tap to Continue</div>
+    </div>
+    <div class="ov" id="ovInfo" hidden>
+      <img id="infoImg" src="media/info.jpg" alt="Rules: activate lightning, collect more bolts than other players, win rewards. Unlimited lives during the 1 hour competition.">
+    </div>
+    <div class="ov" id="ovEnd" hidden>
+      <img id="tCongrats" src="media/t_congrats.png" alt="Congratulations!" style="left:385px;top:20px">
+      <img id="chestBig" src="media/chest_big.png" alt="" style="left:560px;top:320px">
+      <img id="chestOpen" src="media/chest_open.png" alt="" style="left:565px;top:385px" hidden>
+      <div id="loot"></div>
+      <div class="tap" id="endTap">Tap to Open</div>
+    </div>
+    <div class="ov" id="ovLose" hidden>
+      <div class="big" style="top:120px">Challenge Over</div>
+      <div class="sub" id="loseText" style="top:240px"></div>
+      <div class="tap">Tap to Continue</div>
+    </div>
+  </div>
+  <div class="hint" id="hint"></div>
+</div>
+
+<div class="bar">
+  <div class="meter" aria-live="polite">
+    <div class="gold">Your bolts<b id="mScore">0</b></div>
+    <div>Place<b id="mRank">5 of 5</b></div>
+    <div>Next target<b id="mNext">–</b></div>
+  </div>
+  <div class="ctrl">
+    <button class="c" id="bBolt">⚡ Use lightning +5</button>
+    <button class="c" id="bEnd">Finish event</button>
+    <button class="c" id="bInfo">Info</button>
+    <button class="c" id="bReset">Restart</button>
+  </div>
+</div>
+<div class="status" id="status" aria-live="polite"></div>
+
+<div class="notes">
+  <div><h3>How to play it</h3>Tap through the start popup and the rules. Then press <strong>Use lightning +5</strong>: a bolt flies into your score and the counter goes up by 5. When your total beats the player above you, your green row lifts and slides up past them. Keys <kbd>Space</kbd> <kbd>F</kbd> <kbd>I</kbd> <kbd>R</kbd>.</div>
+  <div><h3>The table</h3>Michael 48, Josh 32, Robert 16, James 0, and you at 0 in last place. Passing someone takes 5, 20, 35 and 50 bolts. Rivals keep their scores so each climb is easy to follow. A tie keeps you below the player who got there first.</div>
+  <div><h3>Prizes</h3>Places 1 to 3 hold a gold, silver and bronze chest; tap a chest to see what is inside. <strong>Finish event</strong> ends the hour: in the top 3 you open your chest, from 4th or 5th you get the results screen.</div>
+</div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const stage=$('stage'),scr=$('scr'),board=$('board'),fx=$('fx'),hint=$('hint');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const T=ms=>reduce?1:ms;
+const SLOT=97.5, ROWTOP=97;
+const PRIZES={
+  1:{cap:'1st place',lines:[['pack','bomb','tnt','rainbow'],['tok3','tok5','tok20']]},
+  2:{cap:'2nd place',lines:[['pack','bomb','tnt'],['tok3','tok5']]},
+  3:{cap:'3rd place',lines:[['pack','rainbow'],['tok3']]}
+};
+const LOOTPOS={rainbow:[382,162],tnt:[522,128],bomb:[662,128],tok3:[798,172],tok5:[470,280],tok20:[590,260],pack:[714,272]};
+for(const s of ['t_started.png','heart1h.png','info.jpg','t_congrats.png','chest_big.png','chest_open.png','bolt.png','chest.png'])(new Image).src='media/'+s;
+
+// scale the 1280x592 screen to the stage
+const fit=()=>{scr.style.transform=`scale(${stage.clientWidth/1280})`;};
+new ResizeObserver(fit).observe(stage);fit();
+
+let S, rows={}, timerId=null;
+const BASE=[
+  {id:'michael',name:'Michael',score:48},
+  {id:'josh',name:'Josh',score:32},
+  {id:'robert',name:'Robert',score:16},
+  {id:'james',name:'James',score:0},
+  {id:'you',name:'You',score:0,me:true}
+];
+function order(){ // score high to low; on a tie the player who got there first stays ahead
+  return [...S.players].sort((a,b)=>b.score-a.score||(a.me?1:b.me?-1:0));
+}
+const me=()=>S.players.find(p=>p.me);
+const rankOf=id=>order().findIndex(p=>p.id===id)+1;
+
+function rowHTML(p){
+  return `<div class="shine"></div><div class="rk"></div><img class="av" src="media/av_${p.id}.png" alt=""><div class="nm">${p.name}</div><div class="ch" hidden><img src="media/chest.png" alt="Prize chest"></div><img class="bo" src="media/bolt.png" alt=""><div class="pl">${p.score}</div>`;
+}
+function buildBoard(){
+  board.innerHTML='';rows={};
+  for(const p of S.players){const r=document.createElement('div');r.className='row'+(p.me?' me':'');r.innerHTML=rowHTML(p);r.dataset.id=p.id;board.appendChild(r);rows[p.id]=r;
+    r.querySelector('.ch').addEventListener('click',e=>{e.stopPropagation();showTip(p.id);});}
+  layout(false);
+}
+const yOf=slot=>ROWTOP+slot*SLOT;
+function decorate(r,rank,animate){
+  const rk=r.querySelector('.rk');
+  const want=rank<=3?`<img src="media/rank${rank}.png" alt="${rank}">`:String(rank);
+  if(rk.dataset.v!==String(rank)){rk.innerHTML=want;rk.dataset.v=rank;if(animate){rk.classList.remove('pop');void rk.offsetWidth;rk.classList.add('pop');}}
+  const ch=r.querySelector('.ch');const had=!ch.hidden&&ch.dataset.r;
+  if(rank<=3){ch.hidden=false;ch.className='ch r'+rank;ch.dataset.r=rank;
+    if(animate&&had!=String(rank)){const im=ch.firstChild;im.classList.remove('pop');void im.offsetWidth;im.classList.add('pop');}}
+  else{ch.hidden=true;ch.dataset.r='';}
+}
+function layout(animate){
+  order().forEach((p,i)=>{const r=rows[p.id];r.style.transform=`translateY(${i*SLOT}px)`;r.dataset.slot=i;decorate(r,i+1,animate);});
+}
+
+// ---------- lightning
+function useBolt(){
+  if(S.mode!=='board')return;
+  if(S.busy){S.queue++;render();return;}
+  S.busy=true;hideTip();render();
+  const m=me(),r=rows.you,from=+r.dataset.slot;
+  const old=m.score;m.score+=5;
+  // bolt flies up from the match-3 board into your score
+  const b=document.createElement('img');b.src='media/bolt.png';b.alt='';b.className='abs';b.style.cssText='left:0;top:0;width:48px;height:74px;z-index:25;pointer-events:none';fx.appendChild(b);
+  const tx=305+504,ty=yOf(from)+9,sx=616,sy=600;
+  const fr=[];for(let i=0;i<=12;i++){const t=i/12,x=sx+(tx-sx)*t,y=sy+(ty-sy)*t-120*Math.sin(Math.PI*t),s=1.8-0.8*t;fr.push({transform:`translate(${x}px,${y}px) scale(${s}) rotate(${(1-t)*-25}deg)`,opacity:t<.9?1:1-(t-.9)*10});}
+  b.animate(fr,{duration:T(560),easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'}).onfinish=()=>{
+    b.remove();
+    const pl=r.querySelector('.pl');pl.classList.remove('flash');void pl.offsetWidth;pl.classList.add('flash');
+    floatText('+5',305+590,yOf(from)-6);
+    countUp(pl,old,m.score,T(380),()=>climb(from));
+  };
+}
+function countUp(el,a,b,d,done){const t0=performance.now();const tick=t=>{const k=Math.min(1,(t-t0)/d);el.textContent=Math.round(a+(b-a)*k);if(k<1)requestAnimationFrame(tick);else{el.textContent=b;done&&done();}};requestAnimationFrame(tick);}
+function floatText(txt,x,y){const f=document.createElement('div');f.className='float';f.textContent=txt;f.style.left=x+'px';f.style.top=y+'px';fx.appendChild(f);
+  f.animate([{transform:'translateY(10px) scale(.6)',opacity:0},{transform:'translateY(0) scale(1.1)',opacity:1,offset:.25},{transform:'translateY(-34px) scale(1)',opacity:0}],{duration:T(900),easing:'ease-out'}).onfinish=()=>f.remove();}
+
+function climb(from){
+  const to=rankOf('you')-1;
+  if(to>=from){finishStep(false);return;}
+  const r=rows.you;
+  r.style.zIndex=5;r.classList.add('glow','sweep');
+  const dist=from-to,dur=T(650+260*dist);
+  r.animate([
+    {transform:`translateY(${from*SLOT}px) scale(1)`},
+    {transform:`translateY(${from*SLOT-6}px) scale(1.06)`,offset:.18},
+    {transform:`translateY(${to*SLOT-6}px) scale(1.06)`,offset:.82,easing:'ease-out'},
+    {transform:`translateY(${to*SLOT}px) scale(1)`}
+  ],{duration:dur,easing:'ease-in-out'});
+  // overtaken rows slide down one place each
+  order().forEach((p,i)=>{if(p.me)return;const rr=rows[p.id],was=+rr.dataset.slot;if(was!==i){
+    rr.animate([{transform:`translateY(${was*SLOT}px)`},{transform:`translateY(${i*SLOT}px)`}],{duration:T(420),delay:dur*.3,easing:'ease-in-out',fill:'backwards'});}});
+  order().forEach((p,i)=>{const rr=rows[p.id];rr.style.transform=`translateY(${i*SLOT}px)`;rr.dataset.slot=i;});
+  setTimeout(()=>{
+    layout(true);
+    const tag=document.createElement('div');tag.className='up';tag.textContent='▲ '+(dist>1?dist+' places':'1 place');tag.style.left='150px';tag.style.top=(yOf(to)+28)+'px';fx.appendChild(tag);
+    tag.animate([{opacity:0,transform:'translateX(20px)'},{opacity:1,transform:'none',offset:.2},{opacity:1,offset:.75},{opacity:0,transform:'translateY(-16px)'}],{duration:T(1500)}).onfinish=()=>tag.remove();
+    if(to<3&&from>=3)say(`Prize zone! Place ${to+1} holds the ${['gold','silver','bronze'][to]} chest.`);
+    setTimeout(()=>{r.classList.remove('glow','sweep');r.style.zIndex='';finishStep(true);},T(600));
+  },dur);
+}
+function finishStep(){
+  S.busy=false;
+  if(S.queue>0){S.queue--;useBolt();return;}
+  render();
+}
+
+// ---------- tooltip
+function showTip(id){
+  if(S.mode!=='board')return;
+  hideTip();
+  const rank=rankOf(id);if(rank>3)return;
+  const P=PRIZES[rank],slot=rank-1;
+  const t=document.createElement('div');t.className='tip';t.id='tip';
+  t.innerHTML=`<div class="cap">${P.cap} reward</div>`+P.lines.map(l=>`<div class="ln">${l.map(k=>`<img src="media/i_${k}.png" alt="${k}">`).join('<span class="plus">+</span>')}</div>`).join('');
+  t.style.left='538px';t.style.top=(yOf(slot)+92)+'px';t.style.setProperty('--ax','200px');
+  fx.appendChild(t);
+  t.animate([{opacity:0,transform:'scale(.85)'},{opacity:1,transform:'none'}],{duration:T(180),easing:'ease-out'});
+}
+function hideTip(){const t=$('tip');if(t)t.remove();}
+
+// ---------- overlays & flow
+function show(id){scr.classList.add('dim');const o=$(id);o.hidden=false;void o.offsetWidth;o.classList.add('on');o.querySelectorAll('.tap').forEach(t=>t.classList.add('on'));}
+function hide(id){if(!['ovStart','ovInfo','ovEnd','ovLose'].some(x=>x!==id&&$(x).classList.contains('on')))scr.classList.remove('dim');const o=$(id);o.classList.remove('on');o.querySelectorAll('.tap').forEach(t=>t.classList.remove('on'));setTimeout(()=>{if(!o.classList.contains('on'))o.hidden=true;},T(300));}
+function say(t){hint.textContent=t;hint.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>hint.classList.remove('on'),2200);}
+
+function slideIn(){ // rows fly in from the left one after another, like the game
+  order().forEach((p,i)=>{const r=rows[p.id];r.animate([{transform:`translate(-900px,${i*SLOT}px)`},{transform:`translate(30px,${i*SLOT}px)`,offset:.8},{transform:`translate(0,${i*SLOT}px)`}],{duration:T(380),delay:T(70*i),easing:'ease-out',fill:'backwards'});});
+}
+function startTimer(){
+  clearInterval(timerId);const t0=Date.now();
+  const tick=()=>{let s=Math.max(0,3600-Math.floor((Date.now()-t0)/1000));$('timer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');if(s===0&&S.mode==='board')go.end();};
+  tick();timerId=setInterval(tick,1000);
+}
+
+const go={
+  tap(){
+    hideTip();
+    const m=S.mode;
+    if(m==='start'){hide('ovStart');S.mode='info';S.prev='board';show('ovInfo');S.firstInfo=true;}
+    else if(m==='info'){hide('ovInfo');S.mode=S.prev||'board';board.hidden=false;if(S.firstInfo){S.firstInfo=false;slideIn();startTimer();}if(S.mode==='board'&&!S.busy&&S.queue>0){S.queue--;useBolt();}}
+    else if(m==='chest')openChest();
+    else if(m==='loot')claim();
+    else if(m==='lose'){hide('ovLose');S.mode='done';}
+    render();
+  },
+  info(){ // opens the rules right away from any screen except the reward sequence
+    if(['info','chest','opening','loot','claiming'].includes(S.mode))return;
+    hideTip();S.prev=S.mode;
+    if(S.mode==='start'){hide('ovStart');S.firstInfo=true;S.prev='board';}
+    if(S.mode==='lose'){hide('ovLose');S.prev='done';}
+    S.mode='info';show('ovInfo');render(); },
+  end(){
+    if(S.mode!=='board')return;
+    if(S.busy){S.queue=0;setTimeout(go.end,200);return;}
+    hideTip();clearInterval(timerId);
+    const rk=rankOf('you');S.final=rk;
+    if(rk<=3){
+      S.mode='chest';$('loot').innerHTML='';$('chestOpen').hidden=true;
+      const cb=$('chestBig');cb.hidden=false;cb.style.filter=rk===2?'saturate(.15) brightness(1.18)':rk===3?'sepia(.75) hue-rotate(-28deg) saturate(1.6)':'';
+      $('chestOpen').style.filter=cb.style.filter;
+      $('endTap').textContent='Tap to Open';
+      show('ovEnd');
+      cb.animate([{transform:'translateY(260px) scale(.4)',opacity:0},{transform:'translateY(-20px) scale(1.08)',opacity:1,offset:.7},{transform:'none'}],{duration:T(650),easing:'ease-out'});
+      $('tCongrats').animate([{transform:'scale(.4)',opacity:0},{transform:'scale(1.08)',opacity:1,offset:.7},{transform:'none'}],{duration:T(500),easing:'ease-out'});
+    } else {
+      S.mode='lose';$('loseText').innerHTML=`You finished <b>${rk==4?'4th':'5th'}</b> with ${me().score} bolts.<br>Only the top 3 places win a chest.`;show('ovLose');
+    }
+    render();
+  },
+  reset(){
+    clearInterval(timerId);hideTip();fx.innerHTML='';
+    scr.classList.remove('dim');for(const id of ['ovStart','ovInfo','ovEnd','ovLose']){const o=$(id);o.classList.remove('on');o.hidden=true;o.querySelectorAll('.tap').forEach(t=>t.classList.remove('on'));}
+    S={players:BASE.map(p=>({...p})),mode:'start',busy:false,queue:0,firstInfo:false,final:0};
+    buildBoard();board.hidden=true;$('timer').textContent='60:00';
+    show('ovStart');
+    $('heart').animate([{transform:'scale(.3)',opacity:0},{transform:'scale(1.1)',opacity:1,offset:.7},{transform:'none'}],{duration:T(600),delay:T(150),easing:'ease-out',fill:'backwards'});
+    render();
+  }
+};
+function openChest(){
+  S.mode='opening';render();
+  const cb=$('chestBig');
+  cb.animate([{transform:'rotate(0)'},{transform:'rotate(-6deg)'},{transform:'rotate(6deg)'},{transform:'rotate(-4deg)'},{transform:'scale(1.15)'}],{duration:T(500)}).onfinish=()=>{
+    cb.hidden=true;const co=$('chestOpen');co.hidden=false;co.animate([{transform:'scale(1.25)',filter:'brightness(2)'},{transform:'none'}],{duration:T(300)});
+    const items=PRIZES[S.final].lines.flat();
+    items.forEach((k,i)=>{const im=document.createElement('img');im.src='media/b_'+k+'.png';im.alt=k;const [x,y]=LOOTPOS[k];im.style.left=x+'px';im.style.top=y+'px';$('loot').appendChild(im);
+      im.animate([{transform:`translate(${640-x-50}px,${450-y-50}px) scale(.2)`,opacity:0},{transform:'translate(0,-12px) scale(1.12)',opacity:1,offset:.75},{transform:'none',opacity:1}],{duration:T(520),delay:T(80*i),easing:'cubic-bezier(.2,.8,.3,1)',fill:'backwards'});});
+    setTimeout(()=>{S.mode='loot';$('endTap').textContent='Tap to Claim';render();},T(520+80*items.length));
+  };
+}
+function claim(){
+  S.mode='claiming';render();
+  [...$('loot').children].forEach((im,i)=>im.animate([{transform:'none',opacity:1},{transform:'translate(0,-420px) scale(.4)',opacity:0}],{duration:T(500),delay:T(50*i),easing:'ease-in',fill:'forwards'}));
+  setTimeout(()=>{hide('ovEnd');S.mode='done';render();},T(700));
+}
+
+function text(){
+  const m=S.mode,sc=me().score,rk=rankOf('you');
+  if(m==='start')return 'Event start: the challenge popup. 1 hour of unlimited lives. Tap to continue.';
+  if(m==='info')return 'Rules popup: activate lightning, collect more bolts than the others, win rewards. Tap to continue.';
+  if(m==='board'){
+    if(S.busy)return `+5 bolts. ${S.queue?S.queue+' more queued.':''}`;
+    if(sc===0)return 'The leaderboard. You are last with 0 bolts. Press Use lightning +5.';
+    return rk<=3?`${sc} bolts, place ${rk}: you hold the ${['gold','silver','bronze'][rk-1]} chest. Tap any chest to see the prize.`:`${sc} bolts, place ${rk}. Reach the top 3 to win a chest.`;
+  }
+  if(m==='chest')return `Event over, you finished ${S.final}${['st','nd','rd'][S.final-1]}. Tap the chest to open it.`;
+  if(m==='opening')return 'Opening the chest.';
+  if(m==='loot')return 'Your rewards. Tap to claim.';
+  if(m==='claiming')return 'Rewards go to your inventory.';
+  if(m==='lose')return `Event over: place ${S.final}, no prize.`;
+  if(m==='done')return S.final<=3?`Event complete: place ${S.final}, rewards claimed. Press Restart to play again.`:`Event complete: place ${S.final}. Press Restart to try again.`;
+  return '';
+}
+function render(){
+  const m=S.mode;
+  $('bBolt').disabled=m!=='board';
+  $('bEnd').disabled=m!=='board';
+  $('bInfo').disabled=['info','chest','opening','loot','claiming'].includes(m);
+  $('hsI').hidden=!(m==='board'||m==='done');
+  const sc=me().score,rk=rankOf('you'),ord=order();
+  $('mScore').textContent=sc;$('mRank').textContent=rk+' of 5';
+  const above=ord[rk-2];
+  $('mNext').textContent=above?`${above.name}, ${above.score+1-sc} to go`:'You lead';
+  $('status').innerHTML='<strong>Now:</strong> '+text();
+  stage.style.cursor=['start','info','chest','loot','lose'].includes(m)?'pointer':'default';
+}
+
+stage.addEventListener('click',e=>{if(e.target.id==='hsI'){go.info();return;}go.tap();});
+$('bBolt').onclick=()=>useBolt();
+$('bEnd').onclick=()=>go.end();
+$('bInfo').onclick=()=>go.info();
+$('bReset').onclick=()=>go.reset();
+document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const c=e.key.toLowerCase();
+  if(c===' '||c==='l'){if(e.target.tagName==='BUTTON'&&c===' ')return;e.preventDefault();if(S.mode==='board')useBolt();else go.tap();}
+  else if(c==='f')go.end();else if(c==='i')go.info();else if(c==='r')go.reset();else if(c==='enter'&&e.target.tagName!=='BUTTON')go.tap();});
+go.reset();
+}
+</script>
+</body>
+</html>
