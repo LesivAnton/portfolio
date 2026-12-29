@@ -82,7 +82,6 @@ nav .pill{min-height:40px;padding:0 20px}
 .card .pill{margin-top:auto;align-self:flex-start;min-height:40px;padding:0 18px;font-size:13px}
 .card.ev .pic{height:auto;padding:0;aspect-ratio:1280/592;display:block;cursor:pointer;border:0;width:100%;position:relative;background:#000}
 .card.ev .pic img{max-height:none;width:100%;height:100%;object-fit:cover;filter:none}
-.card.ev .pic span{position:absolute;inset:auto 14px 14px auto;background:#050507cc;color:#fff;border:1px solid #ffffff55;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600}
 .card.ev .acts{margin-top:auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .card.ev .acts .pill{margin:0}
 .card.ev .acts a.lnk{font-size:13px;color:var(--soft)}
@@ -329,7 +328,7 @@ const E=[
 {n:"Thor's Challenge",id:'thor',k:'Leaderboard event',d:'A competition against other players. Lightning bolts earned on levels raise your score, you overtake rivals and climb the table, and the top three places win prize chests.',c:['Leaderboard','Score from bolts','Top-3 chests']},
 {n:'Disco Party',id:'disco',k:'Reward board event',d:'A board of 14 rewards around a disco ball. Each Dance runs the lights around the board until they stop on a prize. The first dance is free, the next ones cost more.',c:['14 rewards','Spin mechanic','Escalating cost']}
 ];
-document.getElementById('metacards').innerHTML=E.map(m=>`<article class="card ev"><button class="pic" type="button" data-p="${m.id}" data-n="${esc(m.n)}" aria-label="Play ${esc(m.n)} prototype"><img src="img/ev_${m.id}.jpg" alt="" loading="lazy"><span>Play prototype</span></button><div class="body"><div class="kind">${esc(m.k)}</div><h3>${esc(m.n)}</h3><p>${esc(m.d)}</p><div class="chips">${m.c.map(t=>`<span>${esc(t)}</span>`).join('')}</div><div class="acts"><button class="pill fill" type="button" data-p="${m.id}" data-n="${esc(m.n)}">PLAY PROTOTYPE</button><a class="lnk" href="protos/${m.id}/index.html" target="_blank" rel="noopener">Open full page</a></div></div></article>`).join('');
+document.getElementById('metacards').innerHTML=E.map(m=>`<article class="card ev"><button class="pic" type="button" data-p="${m.id}" data-n="${esc(m.n)}" aria-label="Play ${esc(m.n)} prototype"><img src="img/ev_${m.id}.jpg" alt="" loading="lazy"></button><div class="body"><div class="kind">${esc(m.k)}</div><h3>${esc(m.n)}</h3><p>${esc(m.d)}</p><div class="chips">${m.c.map(t=>`<span>${esc(t)}</span>`).join('')}</div><div class="acts"><button class="pill fill" type="button" data-p="${m.id}" data-n="${esc(m.n)}">PLAY PROTOTYPE</button><a class="lnk" href="protos/${m.id}/index.html" target="_blank" rel="noopener">Open full page</a></div></div></article>`).join('');
 const pv=document.getElementById('pv'),fr=pv.querySelector('iframe');
 document.getElementById('metacards').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;fr.src=`protos/${b.dataset.p}/index.html#embed`;pv.querySelector('b').textContent=b.dataset.n;pv.classList.add('on');document.body.style.overflow='hidden';pv.querySelector('.x').focus()});
 const close=()=>{pv.classList.remove('on');fr.src='about:blank';document.body.style.overflow=''};
